@@ -1,0 +1,130 @@
+<script>
+/**
+ * js-utils.html - Client-side utility functions
+ */
+var Utils = (function() {
+  
+  function showLoading(message) {
+    var overlay = document.getElementById('loadingOverlay');
+    var text = document.getElementById('loadingText');
+    if (overlay) {
+      if (text) text.textContent = message || 'جارى التحميل...';
+      overlay.classList.add('active');
+    }
+  }
+  
+  function hideLoading() {
+    var overlay = document.getElementById('loadingOverlay');
+    if (overlay) overlay.classList.remove('active');
+  }
+  
+  function showAlert(message, type, containerId) {
+    type = type || 'info';
+    var icons = { success: '&#10004;', danger: '&#10060;', warning: '&#9888;', info: '&#8505;' };
+    
+    var html = '<div class="alert alert-' + type + ' fade-in">' +
+      '<span>' + (icons[type] || '') + '</span>' +
+      '<span>' + escapeHtml(message) + '</span>' +
+      '</div>';
+    
+    var container = document.getElementById(containerId || 'alertContainer');
+    if (container) {
+      container.innerHTML = html;
+      setTimeout(function() { container.innerHTML = ''; }, 5000);
+    }
+  }
+  
+  function escapeHtml(text) {
+    var div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+  }
+  
+  function showModal(modalId) {
+    var modal = document.getElementById(modalId);
+    if (modal) modal.classList.add('active');
+  }
+  
+  function hideModal(modalId) {
+    var modal = document.getElementById(modalId);
+    if (modal) modal.classList.remove('active');
+  }
+  
+  function formatNumber(num) {
+    return Number(num).toLocaleString('ar-EG');
+  }
+  
+  function getFormData(formId) {
+    var form = document.getElementById(formId);
+    var data = {};
+    var inputs = form.querySelectorAll('input, select, textarea');
+    inputs.forEach(function(input) {
+      if (input.name) {
+        if (input.type === 'checkbox') {
+          data[input.name] = input.checked;
+        } else {
+          data[input.name] = input.value;
+        }
+      }
+    });
+    return data;
+  }
+  
+  function populateSelect(selectId, options, placeholder) {
+    var select = document.getElementById(selectId);
+    if (!select) return;
+    
+    select.innerHTML = '';
+    if (placeholder) {
+      var opt = document.createElement('option');
+      opt.value = '';
+      opt.textContent = placeholder;
+      opt.disabled = true;
+      opt.selected = true;
+      select.appendChild(opt);
+    }
+    
+    options.forEach(function(item) {
+      var opt = document.createElement('option');
+      opt.value = item.value || item;
+      opt.textContent = item.label || item;
+      select.appendChild(opt);
+    });
+  }
+  
+  function confirm(message, onYes, onNo) {
+    var overlay = document.getElementById('confirmOverlay');
+    var msgEl = document.getElementById('confirmMessage');
+    var yesBtn = document.getElementById('confirmYes');
+    var noBtn = document.getElementById('confirmNo');
+    
+    if (overlay && msgEl) {
+      msgEl.textContent = message;
+      overlay.classList.add('active');
+      
+      yesBtn.onclick = function() {
+        overlay.classList.remove('active');
+        if (onYes) onYes();
+      };
+      
+      noBtn.onclick = function() {
+        overlay.classList.remove('active');
+        if (onNo) onNo();
+      };
+    }
+  }
+  
+  return {
+    showLoading: showLoading,
+    hideLoading: hideLoading,
+    showAlert: showAlert,
+    escapeHtml: escapeHtml,
+    showModal: showModal,
+    hideModal: hideModal,
+    formatNumber: formatNumber,
+    getFormData: getFormData,
+    populateSelect: populateSelect,
+    confirm: confirm
+  };
+})();
+</script>

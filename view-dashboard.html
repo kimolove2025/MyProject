@@ -1,0 +1,66 @@
+<!-- view-dashboard.html - Dashboard View -->
+<div id="view-dashboard" class="view-section">
+  <div id="dashboardAlert"></div>
+  
+  <div style="margin-bottom:16px;display:flex;align-items:center;gap:10px">
+    <span style="font-size:20px">&#128197;</span>
+    <span id="dashboardDate" style="font-size:15px;color:#616161;font-weight:600"></span>
+  </div>
+  
+  <div class="stats-grid">
+    <div class="stat-card primary">
+      <div class="stat-icon">&#128101;</div>
+      <div>
+        <div class="stat-value" id="statTotalStudents">0</div>
+        <div class="stat-label">إجمالى الطلاب المقيدين</div>
+      </div>
+    </div>
+    
+    <div class="stat-card success">
+      <div class="stat-icon">&#10004;</div>
+      <div>
+        <div class="stat-value" id="statTodayPresent">0</div>
+        <div class="stat-label">الحاضرون اليوم</div>
+      </div>
+    </div>
+    
+    <div class="stat-card danger">
+      <div class="stat-icon">&#10008;</div>
+      <div>
+        <div class="stat-value" id="statTodayAbsent">0</div>
+        <div class="stat-label">الغائبون اليوم</div>
+      </div>
+    </div>
+    
+    <div class="stat-card warning">
+      <div class="stat-icon">&#128200;</div>
+      <div>
+        <div class="stat-value" id="statAttendanceRate">0%</div>
+        <div class="stat-label">نسبة الحضور</div>
+      </div>
+    </div>
+  </div>
+  
+  <div class="card">
+    <div class="card-header">
+      <span>&#128202;</span> إحصائيات المراحل الدراسية
+    </div>
+    <div class="card-body">
+      <div class="stats-grid" id="stageBreakdown"></div>
+    </div>
+  </div>
+  
+  <div class="card">
+    <div class="card-header">
+      <span>&#128203;</span> الفصول المسجلة اليوم
+      <span class="badge badge-primary" style="margin-right:auto" id="statClassesRecorded">0</span>
+    </div>
+    <div class="card-body">
+      <div id="todayRecordedClasses">
+        <div class="empty-state" style="padding:30px">
+          <p>سيتم عرض الفصول التى تم تسجيل حضورها اليوم</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

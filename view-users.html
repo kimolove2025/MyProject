@@ -1,0 +1,237 @@
+<!-- view-users.html - User Management View (Admin Only) -->
+<div id="view-users" class="view-section">
+  <div id="usersAlert"></div>
+  
+  <div class="card">
+    <div class="card-header">
+      <span>&#128101;</span> إدارة المستخدمين
+      <button class="btn btn-sm btn-primary" style="margin-right:auto" onclick="Utils.showModal('addUserModal')">
+        <span>&#10010;</span> إضافة مستخدم
+      </button>
+    </div>
+    <div class="card-body">
+      <div class="table-container">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>اسم المستخدم</th>
+              <th>الاسم الكامل</th>
+              <th>الدور</th>
+              <th>المراحل المسموحة</th>
+              <th>الحالة</th>
+              <th>آخر دخول</th>
+              <th>إجراءات</th>
+            </tr>
+          </thead>
+          <tbody id="usersTableBody">
+            <tr><td colspan="8"><div class="empty-state" style="padding:20px"><p>جارى التحميل...</p></div></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  
+  <!-- Add User Modal -->
+  <div class="modal-overlay" id="addUserModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>&#10010; إضافة مستخدم جديد</h3>
+        <button class="modal-close" onclick="Utils.hideModal('addUserModal')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div id="addUserAlert"></div>
+        <div class="form-group">
+          <label class="form-label">اسم المستخدم (للدخول)</label>
+          <input type="text" class="form-control" id="newUserUsername" placeholder="مثال: teacher1">
+        </div>
+        <div class="form-group">
+          <label class="form-label">الاسم الكامل</label>
+          <input type="text" class="form-control" id="newUserDisplayName" placeholder="الاسم بالعربى">
+        </div>
+        <div class="form-group">
+          <label class="form-label">كلمة المرور</label>
+          <input type="text" class="form-control" id="newUserPassword" placeholder="كلمة المرور">
+        </div>
+        <div class="form-group">
+          <label class="form-label">الدور</label>
+          <select class="form-control" id="newUserRole" onchange="toggleTeacherFields()">
+            <option value="teacher">معلم</option>
+            <option value="admin">مدير</option>
+          </select>
+        </div>
+        <div id="teacherFields">
+          <div class="form-group">
+            <label class="form-label">المراحل المسموحة (افصل بفاصلة)</label>
+            <input type="text" class="form-control" id="newUserStages" placeholder="رياض أطفال,ابتدائى,إعدادى" value="ابتدائى">
+          </div>
+          <div class="form-group">
+            <label class="form-label">الصفوف المسموحة</label>
+            <input type="text" class="form-control" id="newUserGrades" placeholder="الكل أو 1,2,3" value="الكل">
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-success" onclick="addNewUser()">&#10004; حفظ</button>
+        <button class="btn btn-ghost" onclick="Utils.hideModal('addUserModal')">إلغاء</button>
+      </div>
+    </div>
+  </div>
+  
+  <!-- Reset Password Modal -->
+  <div class="modal-overlay" id="resetPasswordModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>&#128274; إعادة تعيين كلمة المرور</h3>
+        <button class="modal-close" onclick="Utils.hideModal('resetPasswordModal')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="resetUserId">
+        <p style="margin-bottom:16px">إعادة تعيين كلمة المرور للمستخدم: <strong id="resetUserName"></strong></p>
+        <div class="form-group">
+          <label class="form-label">كلمة المرور الجديدة</label>
+          <input type="text" class="form-control" id="resetNewPassword" placeholder="أدخل كلمة المرور الجديدة">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-success" onclick="saveResetPassword()">&#10004; حفظ</button>
+        <button class="btn btn-ghost" onclick="Utils.hideModal('resetPasswordModal')">إلغاء</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+function initUsersView() {
+  loadUsersList();
+}
+
+function loadUsersList() {
+  API.call('getAllUsers').then(function(result) {
+    if (!result.success) return;
+    
+    var tbody = document.getElementById('usersTableBody');
+    var html = '';
+    
+    for (var i = 0; i < result.users.length; i++) {
+      var u = result.users[i];
+      var roleBadge = u.role === 'admin' ? 
+        '<span class="badge badge-danger">مدير</span>' : 
+        '<span class="badge badge-primary">معلم</span>';
+      var statusBadge = u.isActive === 'TRUE' ? 
+        '<span class="badge badge-success">نشط</span>' : 
+        '<span class="badge badge-danger">معطل</span>';
+      
+      html += '<tr>';
+      html += '<td>' + (i + 1) + '</td>';
+      html += '<td><strong>' + u.username + '</strong></td>';
+      html += '<td>' + u.displayName + '</td>';
+      html += '<td>' + roleBadge + '</td>';
+      html += '<td style="font-size:11px">' + (u.assignedStages || 'الكل') + '</td>';
+      html += '<td>' + statusBadge + '</td>';
+      html += '<td style="font-size:11px">' + u.lastLogin + '</td>';
+      html += '<td>';
+      html += '<button class="btn btn-sm btn-ghost" onclick="openResetPassword(\'' + u.userId + '\', \'' + u.displayName + '\')" title="إعادة تعيين كلمة المرور">&#128274;</button>';
+      html += '<button class="btn btn-sm btn-ghost" onclick="toggleUserActive(\'' + u.userId + '\', ' + (u.isActive === 'TRUE') + ')" style="color:' + (u.isActive === 'TRUE' ? '#C62828' : '#2E7D32') + '" title="' + (u.isActive === 'TRUE' ? 'تعطيل' : 'تفعيل') + '">' + (u.isActive === 'TRUE' ? '&#128683;' : '&#10004;') + '</button>';
+      html += '</td>';
+      html += '</tr>';
+    }
+    
+    tbody.innerHTML = html;
+  });
+}
+
+function toggleTeacherFields() {
+  var role = document.getElementById('newUserRole').value;
+  document.getElementById('teacherFields').style.display = role === 'teacher' ? 'block' : 'none';
+}
+
+function addNewUser() {
+  var username = document.getElementById('newUserUsername').value.trim();
+  var displayName = document.getElementById('newUserDisplayName').value.trim();
+  var password = document.getElementById('newUserPassword').value;
+  var role = document.getElementById('newUserRole').value;
+  var stages = document.getElementById('newUserStages').value.trim();
+  var grades = document.getElementById('newUserGrades').value.trim();
+  
+  if (!username || !displayName || !password) {
+    Utils.showAlert('يرجى ملء جميع الحقول المطلوبة', 'warning', 'addUserAlert');
+    return;
+  }
+  
+  var userData = {
+    username: username,
+    displayName: displayName,
+    password: password,
+    role: role,
+    assignedStages: role === 'admin' ? 'رياض أطفال,ابتدائى,إعدادى' : stages,
+    assignedGrades: role === 'admin' ? 'الكل' : grades
+  };
+  
+  Utils.showLoading('جارى إضافة المستخدم...');
+  
+  API.call('addUser', userData).then(function(result) {
+    Utils.hideLoading();
+    if (result.success) {
+      Utils.hideModal('addUserModal');
+      Utils.showAlert(result.message, 'success', 'usersAlert');
+      loadUsersList();
+      // Clear form
+      document.getElementById('newUserUsername').value = '';
+      document.getElementById('newUserDisplayName').value = '';
+      document.getElementById('newUserPassword').value = '';
+    } else {
+      Utils.showAlert(result.error, 'danger', 'addUserAlert');
+    }
+  }).catch(function() {
+    Utils.hideLoading();
+  });
+}
+
+function openResetPassword(userId, displayName) {
+  document.getElementById('resetUserId').value = userId;
+  document.getElementById('resetUserName').textContent = displayName;
+  document.getElementById('resetNewPassword').value = '';
+  Utils.showModal('resetPasswordModal');
+}
+
+function saveResetPassword() {
+  var userId = document.getElementById('resetUserId').value;
+  var newPassword = document.getElementById('resetNewPassword').value;
+  
+  if (!newPassword) {
+    Utils.showAlert('يرجى إدخال كلمة المرور الجديدة', 'warning');
+    return;
+  }
+  
+  Utils.showLoading('جارى إعادة تعيين كلمة المرور...');
+  
+  API.call('resetUserPassword', userId, newPassword).then(function(result) {
+    Utils.hideLoading();
+    if (result.success) {
+      Utils.hideModal('resetPasswordModal');
+      Utils.showAlert(result.message, 'success', 'usersAlert');
+    } else {
+      Utils.showAlert(result.error, 'danger', 'usersAlert');
+    }
+  }).catch(function() {
+    Utils.hideLoading();
+  });
+}
+
+function toggleUserActive(userId, isCurrentlyActive) {
+  var action = isCurrentlyActive ? 'تعطيل' : 'تفعيل';
+  Utils.confirm('هل أنت متأكد من ' + action + ' هذا المستخدم؟', function() {
+    Utils.showLoading('جارى ' + action + ' المستخدم...');
+    API.call('updateUser', userId, { isActive: isCurrentlyActive ? 'FALSE' : 'TRUE' }).then(function(result) {
+      Utils.hideLoading();
+      if (result.success) {
+        Utils.showAlert(result.message, 'success', 'usersAlert');
+        loadUsersList();
+      }
+    }).catch(function() {
+      Utils.hideLoading();
+    });
+  });
+}
+</script>

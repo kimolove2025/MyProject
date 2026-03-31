@@ -1,0 +1,169 @@
+<!-- view-settings.html - System Settings View (Admin Only) -->
+<div id="view-settings" class="view-section">
+  <div id="settingsAlert"></div>
+  
+  <div class="card">
+    <div class="card-header">
+      <span>&#9881;</span> إعدادات النظام
+    </div>
+    <div class="card-body">
+      <div class="form-group">
+        <label class="form-label">اسم المجمع</label>
+        <input type="text" class="form-control" id="settSchoolName" value="مجمع فاطمة الزهراء للتعليم الأساسى">
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">المحافظة</label>
+          <input type="text" class="form-control" id="settGovernorate" value="محافظة الإسماعيلية">
+        </div>
+        <div class="form-group">
+          <label class="form-label">المديرية</label>
+          <input type="text" class="form-control" id="settDirectorate" value="مديرية التربية والتعليم">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">العام الدراسى</label>
+          <input type="text" class="form-control" id="settAcademicYear" value="2025-2026">
+        </div>
+        <div class="form-group">
+          <label class="form-label">أقصى عدد فصول لكل صف</label>
+          <input type="number" class="form-control" id="settMaxClasses" value="10">
+        </div>
+      </div>
+      
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">اسم مدرسة رياض الأطفال</label>
+          <input type="text" class="form-control" id="settSchoolNameKG" value="مدرسة فاطمة الزهراء رياض أطفال">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">اسم المدرسة الابتدائية</label>
+          <input type="text" class="form-control" id="settSchoolNamePrimary" value="مدرسة فاطمة الزهراء الابتدائية">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">اسم المدرسة الإعدادية</label>
+          <input type="text" class="form-control" id="settSchoolNamePreparatory" value="مدرسة فاطمة الزهراء الإعدادية">
+        </div>
+      </div>
+      
+      <div style="margin-top:20px;display:flex;gap:12px">
+        <button class="btn btn-success" onclick="saveSettings()">
+          <span>&#128190;</span> حفظ الإعدادات
+        </button>
+      </div>
+    </div>
+  </div>
+  
+  <div class="card">
+    <div class="card-header">
+      <span>&#128190;</span> النسخ الاحتياطى
+    </div>
+    <div class="card-body">
+      <p style="margin-bottom:16px;color:#616161;font-size:13px">إنشاء نسخة احتياطية كاملة من جميع البيانات</p>
+      <button class="btn btn-outline" onclick="createBackup()">
+        <span>&#128229;</span> إنشاء نسخة احتياطية
+      </button>
+      <div id="backupResult" style="margin-top:12px"></div>
+    </div>
+  </div>
+  
+  <div class="card">
+    <div class="card-header">
+      <span>&#128274;</span> تغيير كلمة المرور
+    </div>
+    <div class="card-body">
+      <div id="passwordAlert"></div>
+      <div class="form-group">
+        <label class="form-label">كلمة المرور الحالية</label>
+        <input type="password" class="form-control" id="currentPassword" placeholder="أدخل كلمة المرور الحالية">
+      </div>
+      <div class="form-group">
+        <label class="form-label">كلمة المرور الجديدة</label>
+        <input type="password" class="form-control" id="newPassword" placeholder="أدخل كلمة المرور الجديدة">
+      </div>
+      <button class="btn btn-primary" onclick="changeMyPassword()">
+        <span>&#128274;</span> تغيير كلمة المرور
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+function saveSettings() {
+  var settings = {
+    schoolName: document.getElementById('settSchoolName').value,
+    governorate: document.getElementById('settGovernorate').value,
+    directorate: document.getElementById('settDirectorate').value,
+    academicYear: document.getElementById('settAcademicYear').value,
+    maxClassesPerGrade: document.getElementById('settMaxClasses').value,
+    schoolNameKG: document.getElementById('settSchoolNameKG').value,
+    schoolNamePrimary: document.getElementById('settSchoolNamePrimary').value,
+    schoolNamePreparatory: document.getElementById('settSchoolNamePreparatory').value
+  };
+  
+  Utils.showLoading('جارى حفظ الإعدادات...');
+  
+  API.call('updateSettings', settings).then(function(result) {
+    Utils.hideLoading();
+    if (result.success) {
+      Utils.showAlert(result.message, 'success', 'settingsAlert');
+    } else {
+      Utils.showAlert(result.error, 'danger', 'settingsAlert');
+    }
+  }).catch(function() {
+    Utils.hideLoading();
+  });
+}
+
+function createBackup() {
+  Utils.showLoading('جارى إنشاء النسخة الاحتياطية...');
+  
+  API.call('backupData').then(function(result) {
+    Utils.hideLoading();
+    if (result.success) {
+      document.getElementById('backupResult').innerHTML = 
+        '<div class="alert alert-success"><span>&#10004;</span> ' + result.message + 
+        '<br><a href="' + result.backupUrl + '" target="_blank" style="color:#2E7D32;font-weight:700">فتح النسخة الاحتياطية</a></div>';
+    } else {
+      Utils.showAlert(result.error, 'danger', 'settingsAlert');
+    }
+  }).catch(function() {
+    Utils.hideLoading();
+  });
+}
+
+function changeMyPassword() {
+  var currentPass = document.getElementById('currentPassword').value;
+  var newPass = document.getElementById('newPassword').value;
+  
+  if (!currentPass || !newPass) {
+    Utils.showAlert('يرجى ملء جميع الحقول', 'warning', 'passwordAlert');
+    return;
+  }
+  
+  if (newPass.length < 4) {
+    Utils.showAlert('كلمة المرور يجب أن تكون 4 أحرف على الأقل', 'warning', 'passwordAlert');
+    return;
+  }
+  
+  Utils.showLoading('جارى تغيير كلمة المرور...');
+  
+  API.call('changePassword', currentPass, newPass).then(function(result) {
+    Utils.hideLoading();
+    if (result.success) {
+      Utils.showAlert(result.message, 'success', 'passwordAlert');
+      document.getElementById('currentPassword').value = '';
+      document.getElementById('newPassword').value = '';
+    } else {
+      Utils.showAlert(result.error, 'danger', 'passwordAlert');
+    }
+  }).catch(function() {
+    Utils.hideLoading();
+  });
+}
+</script>

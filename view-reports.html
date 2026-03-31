@@ -1,0 +1,335 @@
+<!-- view-reports.html - Reports View -->
+<div id="view-reports" class="view-section">
+  <div id="reportsAlert"></div>
+  
+  <div class="card">
+    <div class="card-header">
+      <span>&#128202;</span> إنشاء التقارير
+    </div>
+    <div class="card-body">
+      <!-- Report Type Tabs -->
+      <div class="tabs">
+        <div class="tab active" onclick="switchReportTab('daily')" id="tabDaily">التقرير اليومى</div>
+        <div class="tab" onclick="switchReportTab('monthly')" id="tabMonthly">التقرير الشهرى</div>
+        <div class="tab" onclick="switchReportTab('student')" id="tabStudent">تقرير طالب</div>
+        <div class="tab" onclick="switchReportTab('class')" id="tabClass">تقرير فصل</div>
+      </div>
+      
+      <!-- Daily Report Form -->
+      <div id="reportFormDaily" class="report-form">
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">التاريخ</label>
+            <input type="date" class="form-control" id="reportDailyDate">
+          </div>
+        </div>
+        <button class="btn btn-primary" onclick="generateDailyReport()">
+          <span>&#128202;</span> إنشاء التقرير اليومى
+        </button>
+      </div>
+      
+      <!-- Monthly Report Form -->
+      <div id="reportFormMonthly" class="report-form" style="display:none">
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">السنة</label>
+            <select class="form-control" id="reportMonthYear">
+              <option value="2026">2026</option>
+              <option value="2025">2025</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">الشهر</label>
+            <select class="form-control" id="reportMonth">
+              <option value="1">يناير</option>
+              <option value="2">فبراير</option>
+              <option value="3">مارس</option>
+              <option value="4">أبريل</option>
+              <option value="5">مايو</option>
+              <option value="6">يونيو</option>
+              <option value="7">يوليو</option>
+              <option value="8">أغسطس</option>
+              <option value="9">سبتمبر</option>
+              <option value="10">أكتوبر</option>
+              <option value="11">نوفمبر</option>
+              <option value="12">ديسمبر</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">المرحلة</label>
+            <select class="form-control" id="reportMonthStage">
+              <option value="" disabled selected>-- اختر --</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">الصف</label>
+            <select class="form-control" id="reportMonthGrade">
+              <option value="" disabled selected>-- اختر --</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">الفصل</label>
+            <select class="form-control" id="reportMonthClass">
+              <option value="" disabled selected>-- اختر --</option>
+            </select>
+          </div>
+        </div>
+        <button class="btn btn-primary" onclick="generateMonthlyReportView()">
+          <span>&#128202;</span> إنشاء التقرير الشهرى
+        </button>
+      </div>
+      
+      <!-- Student Report Form -->
+      <div id="reportFormStudent" class="report-form" style="display:none">
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">المرحلة</label>
+            <select class="form-control" id="reportStudStage">
+              <option value="" disabled selected>-- اختر --</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">الصف</label>
+            <select class="form-control" id="reportStudGrade">
+              <option value="" disabled selected>-- اختر --</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">الفصل</label>
+            <select class="form-control" id="reportStudClass">
+              <option value="" disabled selected>-- اختر --</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">الطالب</label>
+            <select class="form-control" id="reportStudStudent">
+              <option value="" disabled selected>-- اختر الطالب --</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">من تاريخ</label>
+            <input type="date" class="form-control" id="reportStudFrom">
+          </div>
+          <div class="form-group">
+            <label class="form-label">إلى تاريخ</label>
+            <input type="date" class="form-control" id="reportStudTo">
+          </div>
+        </div>
+        <button class="btn btn-primary" onclick="generateStudentReportView()">
+          <span>&#128202;</span> إنشاء تقرير الطالب
+        </button>
+      </div>
+      
+      <!-- Class Report Form -->
+      <div id="reportFormClass" class="report-form" style="display:none">
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">المرحلة</label>
+            <select class="form-control" id="reportClsStage">
+              <option value="" disabled selected>-- اختر --</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">الصف</label>
+            <select class="form-control" id="reportClsGrade">
+              <option value="" disabled selected>-- اختر --</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">الفصل</label>
+            <select class="form-control" id="reportClsClass">
+              <option value="" disabled selected>-- اختر --</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">من تاريخ</label>
+            <input type="date" class="form-control" id="reportClsFrom">
+          </div>
+          <div class="form-group">
+            <label class="form-label">إلى تاريخ</label>
+            <input type="date" class="form-control" id="reportClsTo">
+          </div>
+        </div>
+        <button class="btn btn-primary" onclick="generateClassReportView()">
+          <span>&#128202;</span> إنشاء تقرير الفصل
+        </button>
+      </div>
+    </div>
+  </div>
+  
+  <!-- Report Output -->
+  <div id="reportOutputContainer" style="display:none">
+    <div style="margin-bottom:12px;display:flex;gap:10px" class="no-print">
+      <button class="btn btn-outline" onclick="ReportRenderer.printReport()">
+        <span>&#128424;</span> طباعة التقرير
+      </button>
+    </div>
+    <div id="reportOutput"></div>
+  </div>
+</div>
+
+<script>
+var _reportType = 'daily';
+
+function initReportsView() {
+  // Set today's date for daily report
+  var today = new Date();
+  var dateStr = today.getFullYear() + '-' + 
+    String(today.getMonth() + 1).padStart(2, '0') + '-' + 
+    String(today.getDate()).padStart(2, '0');
+  document.getElementById('reportDailyDate').value = dateStr;
+  
+  // Setup cascading dropdowns for all report forms
+  App.setupClassSelector('reportMonthStage', 'reportMonthGrade', 'reportMonthClass');
+  App.setupClassSelector('reportStudStage', 'reportStudGrade', 'reportStudClass', function(stage, grade, classNum) {
+    loadStudentsForReport(stage, grade, classNum);
+  });
+  App.setupClassSelector('reportClsStage', 'reportClsGrade', 'reportClsClass');
+  
+  // Set current month
+  document.getElementById('reportMonth').value = today.getMonth() + 1;
+  
+  // Set date ranges
+  var firstDay = today.getFullYear() + '-' + String(today.getMonth() + 1).padStart(2, '0') + '-01';
+  document.getElementById('reportStudFrom').value = firstDay;
+  document.getElementById('reportStudTo').value = dateStr;
+  document.getElementById('reportClsFrom').value = firstDay;
+  document.getElementById('reportClsTo').value = dateStr;
+}
+
+function switchReportTab(type) {
+  _reportType = type;
+  
+  // Update tabs
+  document.querySelectorAll('.tab').forEach(function(t) { t.classList.remove('active'); });
+  document.getElementById('tab' + type.charAt(0).toUpperCase() + type.slice(1)).classList.add('active');
+  
+  // Show/hide forms
+  document.querySelectorAll('.report-form').forEach(function(f) { f.style.display = 'none'; });
+  document.getElementById('reportForm' + type.charAt(0).toUpperCase() + type.slice(1)).style.display = 'block';
+  
+  document.getElementById('reportOutputContainer').style.display = 'none';
+}
+
+function loadStudentsForReport(stage, grade, classNum) {
+  API.call('getClassStudents', stage, grade, classNum).then(function(result) {
+    if (result.success) {
+      var options = result.students.map(function(s) {
+        return { value: s.studentId, label: s.studentName + ' (' + s.gender + ')' };
+      });
+      Utils.populateSelect('reportStudStudent', options, '-- اختر الطالب --');
+    }
+  });
+}
+
+function generateDailyReport() {
+  var date = document.getElementById('reportDailyDate').value;
+  if (!date) {
+    Utils.showAlert('يرجى اختيار التاريخ', 'warning', 'reportsAlert');
+    return;
+  }
+  
+  Utils.showLoading('جارى إنشاء التقرير اليومى...');
+  
+  API.call('generateDailyReport', date).then(function(data) {
+    Utils.hideLoading();
+    if (data.success) {
+      document.getElementById('reportOutputContainer').style.display = 'block';
+      ReportRenderer.renderDailyReport(data, 'reportOutput');
+    } else {
+      Utils.showAlert(data.error || 'حدث خطأ', 'danger', 'reportsAlert');
+    }
+  }).catch(function(err) {
+    Utils.hideLoading();
+    Utils.showAlert('حدث خطأ فى إنشاء التقرير', 'danger', 'reportsAlert');
+  });
+}
+
+function generateMonthlyReportView() {
+  var year = parseInt(document.getElementById('reportMonthYear').value);
+  var month = parseInt(document.getElementById('reportMonth').value);
+  var stage = document.getElementById('reportMonthStage').value;
+  var grade = document.getElementById('reportMonthGrade').value;
+  var classNum = document.getElementById('reportMonthClass').value;
+  
+  if (!stage || !grade || !classNum) {
+    Utils.showAlert('يرجى اختيار المرحلة والصف والفصل', 'warning', 'reportsAlert');
+    return;
+  }
+  
+  Utils.showLoading('جارى إنشاء التقرير الشهرى...');
+  
+  API.call('generateMonthlyReport', year, month, stage, grade, classNum).then(function(data) {
+    Utils.hideLoading();
+    if (data.success) {
+      document.getElementById('reportOutputContainer').style.display = 'block';
+      ReportRenderer.renderMonthlyReport(data, 'reportOutput');
+    } else {
+      Utils.showAlert(data.error || 'حدث خطأ', 'danger', 'reportsAlert');
+    }
+  }).catch(function(err) {
+    Utils.hideLoading();
+    Utils.showAlert('حدث خطأ فى إنشاء التقرير', 'danger', 'reportsAlert');
+  });
+}
+
+function generateStudentReportView() {
+  var studentId = document.getElementById('reportStudStudent').value;
+  var fromDate = document.getElementById('reportStudFrom').value;
+  var toDate = document.getElementById('reportStudTo').value;
+  
+  if (!studentId || !fromDate || !toDate) {
+    Utils.showAlert('يرجى اختيار الطالب وتحديد الفترة الزمنية', 'warning', 'reportsAlert');
+    return;
+  }
+  
+  Utils.showLoading('جارى إنشاء تقرير الطالب...');
+  
+  API.call('generateStudentReport', studentId, fromDate, toDate).then(function(data) {
+    Utils.hideLoading();
+    if (data.success) {
+      document.getElementById('reportOutputContainer').style.display = 'block';
+      ReportRenderer.renderStudentReport(data, 'reportOutput');
+    } else {
+      Utils.showAlert(data.error || 'حدث خطأ', 'danger', 'reportsAlert');
+    }
+  }).catch(function(err) {
+    Utils.hideLoading();
+    Utils.showAlert('حدث خطأ فى إنشاء التقرير', 'danger', 'reportsAlert');
+  });
+}
+
+function generateClassReportView() {
+  var stage = document.getElementById('reportClsStage').value;
+  var grade = document.getElementById('reportClsGrade').value;
+  var classNum = document.getElementById('reportClsClass').value;
+  var fromDate = document.getElementById('reportClsFrom').value;
+  var toDate = document.getElementById('reportClsTo').value;
+  
+  if (!stage || !grade || !classNum || !fromDate || !toDate) {
+    Utils.showAlert('يرجى اختيار الفصل وتحديد الفترة الزمنية', 'warning', 'reportsAlert');
+    return;
+  }
+  
+  Utils.showLoading('جارى إنشاء تقرير الفصل...');
+  
+  API.call('generateClassReport', stage, grade, classNum, fromDate, toDate).then(function(data) {
+    Utils.hideLoading();
+    if (data.success) {
+      document.getElementById('reportOutputContainer').style.display = 'block';
+      ReportRenderer.renderClassReport(data, 'reportOutput');
+    } else {
+      Utils.showAlert(data.error || 'حدث خطأ', 'danger', 'reportsAlert');
+    }
+  }).catch(function(err) {
+    Utils.hideLoading();
+    Utils.showAlert('حدث خطأ فى إنشاء التقرير', 'danger', 'reportsAlert');
+  });
+}
+</script>

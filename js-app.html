@@ -1,0 +1,213 @@
+<script>
+/**
+ * js-app.html - SPA Router & State Management
+ */
+var App = (function() {
+  var _currentView = 'dashboard';
+  var _userRole = '';
+  var _userName = '';
+  var _userId = '';
+  var _schoolStructure = null;
+  
+  function init(token, role, name, userId) {
+    API.setToken(token);
+    _userRole = role;
+    _userName = name;
+    _userId = userId;
+    
+    setupNavigation();
+    updateUserInfo();
+    navigateTo('dashboard');
+    
+    // Load school structure
+    API.call('getSchoolStructure').then(function(structure) {
+      _schoolStructure = structure;
+    });
+  }
+  
+  function getRole() { return _userRole; }
+  function getUserName() { return _userName; }
+  function getStructure() { return _schoolStructure; }
+  
+  function setupNavigation() {
+    var navItems = document.querySelectorAll('.nav-item[data-view]');
+    navItems.forEach(function(item) {
+      // Hide admin-only items for teachers
+      if (item.dataset.adminOnly === 'true' && _userRole !== 'admin') {
+        item.style.display = 'none';
+        return;
+      }
+      
+      item.addEventListener('click', function() {
+        navigateTo(item.dataset.view);
+      });
+    });
+  }
+  
+  function navigateTo(viewName) {
+    // Hide all views
+    var views = document.querySelectorAll('.view-section');
+    views.forEach(function(v) { v.classList.remove('active'); });
+    
+    // Show target view
+    var target = document.getElementById('view-' + viewName);
+    if (target) {
+      target.classList.add('active');
+    }
+    
+    // Update nav active state
+    var navItems = document.querySelectorAll('.nav-item[data-view]');
+    navItems.forEach(function(item) {
+      item.classList.toggle('active', item.dataset.view === viewName);
+    });
+    
+    // Update page title
+    var titles = {
+      'dashboard': 'الرئيسية',
+      'attendance': 'تسجيل الحضور والغياب',
+      'reports': 'التقارير',
+      'students': 'إدارة الطلاب',
+      'users': 'إدارة المستخدمين',
+      'settings': 'الإعدادات'
+    };
+    
+    var pageTitle = document.getElementById('pageTitle');
+    if (pageTitle) pageTitle.textContent = titles[viewName] || '';
+    
+    _currentView = viewName;
+    
+    // Load view data
+    if (viewName === 'dashboard') loadDashboard();
+    else if (viewName === 'attendance') initAttendanceView();
+    else if (viewName === 'reports') initReportsView();
+    else if (viewName === 'students') initStudentsView();
+    else if (viewName === 'users') initUsersView();
+  }
+  
+  function updateUserInfo() {
+    var nameEl = document.getElementById('sidebarUserName');
+    var roleEl = document.getElementById('sidebarUserRole');
+    
+    if (nameEl) nameEl.textContent = _userName;
+    if (roleEl) roleEl.textContent = _userRole === 'admin' ? 'مدير النظام' : 'معلم';
+  }
+  
+  function logout() {
+    Utils.showLoading('جارى تسجيل الخروج...');
+    API.call('doLogout').then(function() {
+      window.top.location.href = '<?= ScriptApp.getService().getUrl() ?>';
+    }).catch(function() {
+      window.top.location.href = '<?= ScriptApp.getService().getUrl() ?>';
+    });
+  }
+  
+  // === Dashboard ===
+  function loadDashboard() {
+    Utils.showLoading('جارى تحميل البيانات...');
+    API.call('getDashboardStats').then(function(stats) {
+      Utils.hideLoading();
+      if (!stats) return;
+      renderDashboard(stats);
+    }).catch(function(err) {
+      Utils.hideLoading();
+      Utils.showAlert('حدث خطأ فى تحميل البيانات', 'danger', 'dashboardAlert');
+    });
+  }
+  
+  function renderDashboard(stats) {
+    document.getElementById('statTotalStudents').textContent = stats.totalStudents;
+    document.getElementById('statTodayPresent').textContent = stats.todayPresent;
+    document.getElementById('statTodayAbsent').textContent = stats.todayAbsent;
+    document.getElementById('statAttendanceRate').textContent = stats.attendanceRate + '%';
+    document.getElementById('statClassesRecorded').textContent = stats.classesRecorded;
+    document.getElementById('dashboardDate').textContent = stats.todayFormatted;
+    
+    // Stage breakdown
+    var stageHtml = '';
+    var stages = ['رياض أطفال', 'ابتدائى', 'إعدادى'];
+    var stageColors = ['success', 'primary', 'warning'];
+    var stageIcons = ['&#127979;', '&#128218;', '&#127891;'];
+    
+    stages.forEach(function(stage, idx) {
+      var s = stats.stageStats[stage] || { enrolled: 0, boys: 0, girls: 0 };
+      stageHtml += '<div class="stat-card ' + stageColors[idx] + '">' +
+        '<div class="stat-icon">' + stageIcons[idx] + '</div>' +
+        '<div>' +
+        '<div class="stat-value">' + s.enrolled + '</div>' +
+        '<div class="stat-label">' + stage + ' (بنون: ' + s.boys + ' / بنات: ' + s.girls + ')</div>' +
+        '</div></div>';
+    });
+    
+    document.getElementById('stageBreakdown').innerHTML = stageHtml;
+  }
+  
+  // === Cascading Dropdowns Helper ===
+  function setupClassSelector(stageId, gradeId, classId, onClassSelected) {
+    var stageSelect = document.getElementById(stageId);
+    var gradeSelect = document.getElementById(gradeId);
+    var classSelect = document.getElementById(classId);
+    
+    // Wait for structure to load
+    function waitForStructure(cb) {
+      if (_schoolStructure) { cb(); return; }
+      setTimeout(function() { waitForStructure(cb); }, 200);
+    }
+    
+    waitForStructure(function() {
+      // Populate stages
+      var stageOptions = Object.keys(_schoolStructure).map(function(s) {
+        return { value: s, label: s };
+      });
+      Utils.populateSelect(stageId, stageOptions, '-- اختر المرحلة --');
+      
+      stageSelect.onchange = function() {
+        var stage = stageSelect.value;
+        if (!stage || !_schoolStructure[stage]) {
+          gradeSelect.innerHTML = '<option value="" disabled selected>-- اختر الصف --</option>';
+          classSelect.innerHTML = '<option value="" disabled selected>-- اختر الفصل --</option>';
+          return;
+        }
+        
+        var grades = Object.keys(_schoolStructure[stage].grades).map(function(g) {
+          return { value: g, label: _schoolStructure[stage].grades[g].displayName };
+        });
+        Utils.populateSelect(gradeId, grades, '-- اختر الصف --');
+        classSelect.innerHTML = '<option value="" disabled selected>-- اختر الفصل --</option>';
+      };
+      
+      gradeSelect.onchange = function() {
+        var stage = stageSelect.value;
+        var grade = gradeSelect.value;
+        if (!stage || !grade || !_schoolStructure[stage] || !_schoolStructure[stage].grades[grade]) {
+          classSelect.innerHTML = '<option value="" disabled selected>-- اختر الفصل --</option>';
+          return;
+        }
+        
+        var classes = _schoolStructure[stage].grades[grade].classes.map(function(c) {
+          return { value: c.num, label: c.label };
+        });
+        Utils.populateSelect(classId, classes, '-- اختر الفصل --');
+      };
+      
+      if (classId && onClassSelected) {
+        classSelect.onchange = function() {
+          if (classSelect.value) {
+            onClassSelected(stageSelect.value, gradeSelect.value, classSelect.value);
+          }
+        };
+      }
+    });
+  }
+  
+  return {
+    init: init,
+    getRole: getRole,
+    getUserName: getUserName,
+    getStructure: getStructure,
+    navigateTo: navigateTo,
+    logout: logout,
+    loadDashboard: loadDashboard,
+    setupClassSelector: setupClassSelector
+  };
+})();
+</script>

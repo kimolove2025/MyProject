@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="ar">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>نظام الحضور والغياب - مجمع فاطمة الزهراء</title>
+  <?!= include('css-main') ?>
+</head>
+<body>
+  <div class="app-container">
+    
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <div class="school-logo">&#127979;</div>
+        <h3>مجمع فاطمة الزهراء<br>للتعليم الأساسى</h3>
+      </div>
+      
+      <nav class="sidebar-nav">
+        <div class="nav-item active" data-view="dashboard">
+          <span class="nav-icon">&#127968;</span>
+          <span>الرئيسية</span>
+        </div>
+        
+        <div class="nav-item" data-view="attendance">
+          <span class="nav-icon">&#128221;</span>
+          <span>تسجيل الحضور</span>
+        </div>
+        
+        <div class="nav-item" data-view="reports">
+          <span class="nav-icon">&#128202;</span>
+          <span>التقارير</span>
+        </div>
+        
+        <div class="nav-divider"></div>
+        
+        <div class="nav-item" data-view="students" data-admin-only="true">
+          <span class="nav-icon">&#127891;</span>
+          <span>إدارة الطلاب</span>
+        </div>
+        
+        <div class="nav-item" data-view="users" data-admin-only="true">
+          <span class="nav-icon">&#128101;</span>
+          <span>إدارة المستخدمين</span>
+        </div>
+        
+        <div class="nav-item" data-view="settings" data-admin-only="true">
+          <span class="nav-icon">&#9881;</span>
+          <span>الإعدادات</span>
+        </div>
+      </nav>
+      
+      <div class="sidebar-footer">
+        <div class="user-info">
+          <div class="user-avatar">&#128100;</div>
+          <div>
+            <div class="user-name" id="sidebarUserName"></div>
+            <div class="user-role" id="sidebarUserRole"></div>
+          </div>
+        </div>
+        <button class="btn btn-sm btn-ghost" onclick="App.logout()" style="width:100%;color:rgba(255,255,255,0.8);justify-content:center">
+          <span>&#128682;</span> تسجيل خروج
+        </button>
+      </div>
+    </aside>
+    
+    <!-- Main Content -->
+    <main class="main-content">
+      <!-- Top Header -->
+      <header class="top-header">
+        <div class="page-title" id="pageTitle">الرئيسية</div>
+        <div class="header-date" id="headerDate"></div>
+      </header>
+      
+      <!-- Content Area -->
+      <div class="content-area">
+        <div id="alertContainer"></div>
+        
+        <?!= include('view-dashboard') ?>
+        <?!= include('view-attendance') ?>
+        <?!= include('view-reports') ?>
+        <?!= include('view-students') ?>
+        <?!= include('view-users') ?>
+        <?!= include('view-settings') ?>
+      </div>
+    </main>
+  </div>
+  
+  <!-- Loading Overlay -->
+  <div class="spinner-overlay" id="loadingOverlay">
+    <div class="spinner"></div>
+    <div class="spinner-text" id="loadingText">جارى التحميل...</div>
+  </div>
+  
+  <!-- Confirm Dialog -->
+  <div class="modal-overlay" id="confirmOverlay">
+    <div class="modal" style="max-width:400px">
+      <div class="modal-header">
+        <h3>&#9888; تأكيد</h3>
+        <button class="modal-close" onclick="Utils.hideModal('confirmOverlay')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p id="confirmMessage" style="font-size:15px;line-height:1.8"></p>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-danger" id="confirmYes">نعم</button>
+        <button class="btn btn-ghost" id="confirmNo">لا</button>
+      </div>
+    </div>
+  </div>
+  
+  <!-- Scripts -->
+  <?!= include('js-api') ?>
+  <?!= include('js-utils') ?>
+  <?!= include('js-app') ?>
+  <?!= include('js-reports') ?>
+  
+  <script>
+    // Initialize the app with server-provided data
+    (function() {
+      var token = '<?= token ?>';
+      var role = '<?= userRole ?>';
+      var name = '<?= userName ?>';
+      var userId = '<?= userId ?>';
+      
+      // Set header date
+      var today = new Date();
+      var days = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+      var months = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو',
+                    'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+      document.getElementById('headerDate').textContent = 
+        days[today.getDay()] + ' ' + today.getDate() + ' ' + months[today.getMonth()] + ' ' + today.getFullYear();
+      
+      // Initialize app
+      App.init(token, role, name, userId);
+    })();
+  </script>
+</body>
+</html>

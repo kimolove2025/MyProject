@@ -1,0 +1,62 @@
+<script>
+/**
+ * js-api.html - Promise-based wrapper for google.script.run
+ */
+var API = (function() {
+  var _token = '';
+  
+  function setToken(token) {
+    _token = token;
+  }
+  
+  function getToken() {
+    return _token;
+  }
+  
+  /**
+   * Call a server-side function with automatic token injection
+   * Returns a Promise
+   */
+  function call(functionName) {
+    var args = Array.prototype.slice.call(arguments, 1);
+    
+    return new Promise(function(resolve, reject) {
+      var runner = google.script.run
+        .withSuccessHandler(resolve)
+        .withFailureHandler(function(error) {
+          console.error('API Error [' + functionName + ']:', error);
+          reject(error);
+        });
+      
+      // Call the function with token as first argument
+      if (runner[functionName]) {
+        runner[functionName].apply(runner, [_token].concat(args));
+      } else {
+        reject(new Error('Function not found: ' + functionName));
+      }
+    });
+  }
+  
+  /**
+   * Call without token (for login)
+   */
+  function callNoAuth(functionName) {
+    var args = Array.prototype.slice.call(arguments, 1);
+    
+    return new Promise(function(resolve, reject) {
+      var runner = google.script.run
+        .withSuccessHandler(resolve)
+        .withFailureHandler(reject);
+      
+      runner[functionName].apply(runner, args);
+    });
+  }
+  
+  return {
+    setToken: setToken,
+    getToken: getToken,
+    call: call,
+    callNoAuth: callNoAuth
+  };
+})();
+</script>

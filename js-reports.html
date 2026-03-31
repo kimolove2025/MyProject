@@ -1,0 +1,328 @@
+<script>
+/**
+ * js-reports.html - Report Rendering & Print Logic
+ * Generates HTML tables matching the Egyptian school report format
+ */
+var ReportRenderer = (function() {
+  
+  // Color palette for class rows (matching image gradients)
+  var rowColors = [
+    ['#FFCDD2','#EF9A9A','#E57373','#EF5350','#F44336'],
+    ['#F8BBD0','#F48FB1','#EC407A','#E91E63','#D81B60'],
+    ['#E1BEE7','#CE93D8','#AB47BC','#9C27B0','#8E24AA'],
+    ['#D1C4E9','#B39DDB','#7E57C2','#673AB7','#5E35B1'],
+    ['#C5CAE9','#9FA8DA','#5C6BC0','#3F51B5','#3949AB'],
+    ['#BBDEFB','#90CAF9','#42A5F5','#2196F3','#1E88E5'],
+    ['#B3E5FC','#81D4FA','#29B6F6','#03A9F4','#039BE5'],
+    ['#B2EBF2','#80DEEA','#26C6DA','#00BCD4','#00ACC1'],
+    ['#B2DFDB','#80CBC4','#26A69A','#009688','#00897B'],
+    ['#C8E6C9','#A5D6A7','#66BB6A','#4CAF50','#43A047']
+  ];
+  
+  /**
+   * Render Daily Report
+   */
+  function renderDailyReport(data, containerId) {
+    var container = document.getElementById(containerId);
+    if (!container || !data || !data.success) return;
+    
+    var html = '';
+    
+    for (var s = 0; s < data.sections.length; s++) {
+      var section = data.sections[s];
+      if (section.grandTotal.enrolled.total === 0) continue;
+      
+      html += renderDailySection(section, data);
+    }
+    
+    container.innerHTML = html;
+  }
+  
+  function renderDailySection(section, data) {
+    var html = '<div class="report-container">';
+    
+    // Header
+    html += '<div class="report-header">';
+    html += '<div class="gov-info">';
+    html += '<div class="gov-right" style="text-align:right">';
+    html += '<div>محافظة الإسماعيلية</div>';
+    html += '<div>مديرية التربية والتعليم</div>';
+    html += '<div>' + section.schoolName + '</div>';
+    html += '</div>';
+    html += '<div class="gov-left" style="text-align:left"></div>';
+    html += '</div>';
+    html += '<div class="report-title">إجمـــالى حضـــور وغيـــاب تلاميـــذ المدرسـة</div>';
+    html += '<div class="report-date">يوم الموافق: <strong>' + data.dayName + '</strong> &nbsp; ' + data.date.split('-').reverse().join(' / ') + '</div>';
+    html += '</div>';
+    
+    // Table
+    html += '<div class="table-container" style="margin:0 10px">';
+    html += '<table class="report-table">';
+    
+    // Header rows
+    html += '<thead>';
+    html += '<tr>';
+    html += '<th rowspan="2" style="width:100px;background:#555">الصف</th>';
+    html += '<th rowspan="2" style="width:50px;background:#555">الفصل</th>';
+    html += '<th colspan="3" style="background:#1565C0">مقيد</th>';
+    html += '<th colspan="3" style="background:#2E7D32">حاضر</th>';
+    html += '<th colspan="3" style="background:#C62828">غائب</th>';
+    html += '<th rowspan="2" style="width:100px;background:#555">توقيع مدرس<br>الفرقة</th>';
+    html += '<th rowspan="2" style="width:80px;background:#555">ملاحظات</th>';
+    html += '</tr>';
+    html += '<tr>';
+    html += '<th style="background:#1976D2">بنون</th><th style="background:#1976D2">بنات</th><th style="background:#1976D2">ج</th>';
+    html += '<th style="background:#43A047">بنون</th><th style="background:#43A047">بنات</th><th style="background:#43A047">ج</th>';
+    html += '<th style="background:#E53935">بنون</th><th style="background:#E53935">بنات</th><th style="background:#E53935">ج</th>';
+    html += '</tr>';
+    html += '</thead>';
+    html += '<tbody>';
+    
+    var globalClassIdx = 0;
+    
+    for (var g = 0; g < section.grades.length; g++) {
+      var grade = section.grades[g];
+      
+      for (var c = 0; c < grade.classes.length; c++) {
+        var cls = grade.classes[c];
+        var colorIdx = globalClassIdx % rowColors.length;
+        var bgColor = rowColors[colorIdx][0];
+        var rowClass = cls.wasRecorded ? '' : 'not-recorded-row';
+        
+        html += '<tr class="' + rowClass + '" style="background:' + bgColor + '">';
+        
+        // Grade name (only on first row of grade)
+        if (c === 0) {
+          html += '<td class="grade-label" rowspan="' + grade.classes.length + '" style="background:' + rowColors[colorIdx][1] + ';font-size:12px;writing-mode:horizontal-tb">' + grade.gradeName + '</td>';
+        }
+        
+        html += '<td style="font-weight:700">' + cls.classLabel + '</td>';
+        html += '<td>' + (cls.enrolled.boys || '') + '</td>';
+        html += '<td>' + (cls.enrolled.girls || '') + '</td>';
+        html += '<td style="font-weight:700;background:' + rowColors[colorIdx][1] + '">' + cls.enrolled.total + '</td>';
+        html += '<td>' + (cls.present.boys || '') + '</td>';
+        html += '<td>' + (cls.present.girls || '') + '</td>';
+        html += '<td style="font-weight:700;background:' + rowColors[colorIdx][1] + '">' + cls.present.total + '</td>';
+        html += '<td>' + (cls.absent.boys || '') + '</td>';
+        html += '<td>' + (cls.absent.girls || '') + '</td>';
+        html += '<td style="font-weight:700;background:' + rowColors[colorIdx][1] + '">' + cls.absent.total + '</td>';
+        html += '<td style="font-size:10px">' + (cls.recordedBy || '') + '</td>';
+        html += '<td>' + (cls.wasRecorded ? '' : 'لم يسجل') + '</td>';
+        html += '</tr>';
+        
+        globalClassIdx++;
+      }
+      
+      // Grade subtotal row
+      html += '<tr class="subtotal-row">';
+      html += '<td colspan="2" style="text-align:right;padding-right:10px">إجمـــالى الصف</td>';
+      html += '<td>' + grade.subtotal.enrolled.boys + '</td>';
+      html += '<td>' + grade.subtotal.enrolled.girls + '</td>';
+      html += '<td>' + grade.subtotal.enrolled.total + '</td>';
+      html += '<td>' + grade.subtotal.present.boys + '</td>';
+      html += '<td>' + grade.subtotal.present.girls + '</td>';
+      html += '<td>' + grade.subtotal.present.total + '</td>';
+      html += '<td>' + grade.subtotal.absent.boys + '</td>';
+      html += '<td>' + grade.subtotal.absent.girls + '</td>';
+      html += '<td>' + grade.subtotal.absent.total + '</td>';
+      html += '<td>' + grade.classCount + '</td>';
+      html += '<td></td>';
+      html += '</tr>';
+    }
+    
+    // Grand total row
+    var totalLabel = section.totalLabel || ('إجمالى ' + section.stage);
+    html += '<tr class="grandtotal-row">';
+    html += '<td colspan="2" style="text-align:right;padding-right:10px;font-size:12px">' + totalLabel + '</td>';
+    html += '<td>' + section.grandTotal.enrolled.boys + '</td>';
+    html += '<td>' + section.grandTotal.enrolled.girls + '</td>';
+    html += '<td>' + section.grandTotal.enrolled.total + '</td>';
+    html += '<td>' + section.grandTotal.present.boys + '</td>';
+    html += '<td>' + section.grandTotal.present.girls + '</td>';
+    html += '<td>' + section.grandTotal.present.total + '</td>';
+    html += '<td>' + section.grandTotal.absent.boys + '</td>';
+    html += '<td>' + section.grandTotal.absent.girls + '</td>';
+    html += '<td>' + section.grandTotal.absent.total + '</td>';
+    html += '<td>' + section.totalClasses + '</td>';
+    html += '<td></td>';
+    html += '</tr>';
+    
+    html += '</tbody></table></div>';
+    
+    // Footer
+    html += '<div class="report-footer">';
+    html += '<div>سكرتير المدرسة</div>';
+    html += '<div>يعتمده<br>ناظر المدرسة</div>';
+    html += '</div>';
+    
+    html += '</div>';
+    return html;
+  }
+  
+  /**
+   * Render Monthly Report
+   */
+  function renderMonthlyReport(data, containerId) {
+    var container = document.getElementById(containerId);
+    if (!container || !data || !data.success) return;
+    
+    var html = '<div class="report-container">';
+    html += '<div class="report-header">';
+    html += '<div class="report-title">التقرير الشهرى للحضور والغياب</div>';
+    html += '<div class="report-date">' + data.monthName + ' - ' + data.gradeName + ' - فصل ' + data.classLabel + '</div>';
+    html += '</div>';
+    
+    html += '<div class="table-container" style="margin:0 10px">';
+    html += '<table class="report-table">';
+    
+    // Header
+    html += '<thead><tr>';
+    html += '<th style="width:30px">#</th>';
+    html += '<th style="min-width:150px">اسم الطالب</th>';
+    html += '<th style="width:40px">النوع</th>';
+    
+    // Day columns
+    for (var d = 0; d < data.schoolDays.length; d++) {
+      var dayNum = data.schoolDays[d].split('-')[2];
+      html += '<th style="width:25px;font-size:10px">' + parseInt(dayNum) + '</th>';
+    }
+    
+    html += '<th style="width:50px">أيام<br>الغياب</th>';
+    html += '<th style="width:50px">نسبة<br>الحضور</th>';
+    html += '</tr></thead>';
+    
+    html += '<tbody>';
+    for (var i = 0; i < data.students.length; i++) {
+      var student = data.students[i];
+      var rateClass = student.attendanceRate >= 85 ? 'success' : (student.attendanceRate >= 70 ? 'warning' : 'danger');
+      
+      html += '<tr>';
+      html += '<td>' + (i + 1) + '</td>';
+      html += '<td style="text-align:right;padding-right:8px">' + student.studentName + '</td>';
+      html += '<td><span class="gender-badge ' + (student.gender === 'بنون' ? 'gender-boy' : 'gender-girl') + '">' + (student.gender === 'بنون' ? '&#9794;' : '&#9792;') + '</span></td>';
+      
+      for (var dd = 0; dd < data.schoolDays.length; dd++) {
+        var dayKey = data.schoolDays[dd];
+        var isPresent = student.dayStatus[dayKey];
+        
+        if (isPresent === undefined) {
+          html += '<td style="background:#f5f5f5">-</td>';
+        } else if (isPresent) {
+          html += '<td style="background:#C8E6C9;color:#2E7D32">&#10004;</td>';
+        } else {
+          html += '<td style="background:#FFCDD2;color:#C62828">&#10008;</td>';
+        }
+      }
+      
+      html += '<td style="font-weight:700;' + (student.absentCount > 0 ? 'color:#C62828' : '') + '">' + student.absentCount + '</td>';
+      html += '<td><span class="badge badge-' + rateClass + '">' + student.attendanceRate + '%</span></td>';
+      html += '</tr>';
+    }
+    
+    html += '</tbody></table></div></div>';
+    
+    container.innerHTML = html;
+  }
+  
+  /**
+   * Render Per-Student Report
+   */
+  function renderStudentReport(data, containerId) {
+    var container = document.getElementById(containerId);
+    if (!container || !data || !data.success) return;
+    
+    var rateClass = data.attendanceRate >= 85 ? 'success' : (data.attendanceRate >= 70 ? 'warning' : 'danger');
+    
+    var html = '<div class="report-container" style="page-break-after:auto">';
+    html += '<div class="report-header">';
+    html += '<div class="report-title">تقرير حضور وغياب طالب</div>';
+    html += '</div>';
+    
+    html += '<div class="card-body">';
+    html += '<div class="stats-grid" style="margin-bottom:20px">';
+    
+    html += '<div class="stat-card primary"><div class="stat-icon">&#128100;</div><div><div class="stat-value" style="font-size:16px">' + data.student.studentName + '</div><div class="stat-label">' + data.student.gradeName + ' - فصل ' + data.student.classLabel + '</div></div></div>';
+    html += '<div class="stat-card success"><div class="stat-icon">&#10004;</div><div><div class="stat-value">' + data.presentDays + '</div><div class="stat-label">أيام الحضور</div></div></div>';
+    html += '<div class="stat-card danger"><div class="stat-icon">&#10008;</div><div><div class="stat-value">' + data.absentDays + '</div><div class="stat-label">أيام الغياب</div></div></div>';
+    html += '<div class="stat-card ' + rateClass + '"><div class="stat-icon">&#128200;</div><div><div class="stat-value">' + data.attendanceRate + '%</div><div class="stat-label">نسبة الحضور</div></div></div>';
+    
+    html += '</div>';
+    
+    if (data.absenceDates.length > 0) {
+      html += '<h3 style="margin-bottom:12px;font-size:16px">تفاصيل أيام الغياب</h3>';
+      html += '<div class="table-container"><table class="report-table">';
+      html += '<thead><tr><th>#</th><th>التاريخ</th><th>اليوم</th></tr></thead>';
+      html += '<tbody>';
+      
+      for (var i = 0; i < data.absenceDates.length; i++) {
+        var abs = data.absenceDates[i];
+        html += '<tr><td>' + (i + 1) + '</td><td>' + abs.formatted + '</td><td>' + abs.dayName + '</td></tr>';
+      }
+      
+      html += '</tbody></table></div>';
+    } else {
+      html += '<div class="empty-state"><div class="empty-icon">&#127881;</div><h3>لا يوجد غياب</h3><p>الطالب حاضر جميع الأيام فى الفترة المحددة</p></div>';
+    }
+    
+    html += '</div></div>';
+    container.innerHTML = html;
+  }
+  
+  /**
+   * Render Per-Class Report
+   */
+  function renderClassReport(data, containerId) {
+    var container = document.getElementById(containerId);
+    if (!container || !data || !data.success) return;
+    
+    var html = '<div class="report-container" style="page-break-after:auto">';
+    html += '<div class="report-header">';
+    html += '<div class="report-title">تقرير حضور وغياب الفصل</div>';
+    html += '<div class="report-date">' + data.gradeName + ' - فصل ' + data.classLabel + ' &nbsp; | &nbsp; عدد أيام الدراسة: ' + data.totalSchoolDays + '</div>';
+    html += '</div>';
+    
+    html += '<div class="table-container" style="margin:0 10px">';
+    html += '<table class="report-table">';
+    html += '<thead><tr>';
+    html += '<th>#</th><th style="min-width:180px">اسم الطالب</th><th>النوع</th>';
+    html += '<th>أيام الحضور</th><th>أيام الغياب</th><th>نسبة الحضور</th><th>الحالة</th>';
+    html += '</tr></thead>';
+    html += '<tbody>';
+    
+    for (var i = 0; i < data.students.length; i++) {
+      var student = data.students[i];
+      var rateClass = student.attendanceRate >= 85 ? 'success' : (student.attendanceRate >= 70 ? 'warning' : 'danger');
+      var statusText = student.isWarning ? 'تحذير' : 'جيد';
+      var statusBadge = student.isWarning ? 'badge-danger' : 'badge-success';
+      
+      html += '<tr' + (student.isWarning ? ' style="background:#FFF3E0"' : '') + '>';
+      html += '<td>' + (i + 1) + '</td>';
+      html += '<td style="text-align:right;padding-right:8px;font-weight:500">' + student.studentName + '</td>';
+      html += '<td><span class="gender-badge ' + (student.gender === 'بنون' ? 'gender-boy' : 'gender-girl') + '">' + (student.gender === 'بنون' ? '&#9794;' : '&#9792;') + '</span></td>';
+      html += '<td>' + student.presentDays + '</td>';
+      html += '<td style="font-weight:700;' + (student.absentDays > 0 ? 'color:#C62828' : '') + '">' + student.absentDays + '</td>';
+      html += '<td><span class="badge badge-' + rateClass + '">' + student.attendanceRate + '%</span></td>';
+      html += '<td><span class="badge ' + statusBadge + '">' + statusText + '</span></td>';
+      html += '</tr>';
+    }
+    
+    html += '</tbody></table></div></div>';
+    container.innerHTML = html;
+  }
+  
+  /**
+   * Print reports
+   */
+  function printReport() {
+    window.print();
+  }
+  
+  return {
+    renderDailyReport: renderDailyReport,
+    renderMonthlyReport: renderMonthlyReport,
+    renderStudentReport: renderStudentReport,
+    renderClassReport: renderClassReport,
+    printReport: printReport
+  };
+})();
+</script>

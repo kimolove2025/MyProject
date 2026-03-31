@@ -1,0 +1,254 @@
+<!-- view-attendance.html - Attendance Recording View -->
+<div id="view-attendance" class="view-section">
+  <div id="attendanceAlert"></div>
+  
+  <div class="card">
+    <div class="card-header">
+      <span>&#128221;</span> تسجيل الحضور والغياب
+    </div>
+    <div class="card-body">
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">التاريخ</label>
+          <input type="date" class="form-control" id="attendanceDate">
+        </div>
+        <div class="form-group">
+          <label class="form-label">المرحلة</label>
+          <select class="form-control" id="attStage">
+            <option value="" disabled selected>-- اختر المرحلة --</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">الصف الدراسى</label>
+          <select class="form-control" id="attGrade">
+            <option value="" disabled selected>-- اختر الصف --</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">الفصل</label>
+          <select class="form-control" id="attClass">
+            <option value="" disabled selected>-- اختر الفصل --</option>
+          </select>
+        </div>
+      </div>
+      
+      <div class="btn-group" style="margin-top:8px">
+        <button class="btn btn-primary" onclick="loadAttendanceStudents()">
+          <span>&#128269;</span> عرض الطلاب
+        </button>
+      </div>
+    </div>
+  </div>
+  
+  <!-- Attendance Status Alert -->
+  <div id="attendanceStatusAlert" style="display:none"></div>
+  
+  <!-- Students List -->
+  <div class="card" id="attendanceStudentsCard" style="display:none">
+    <div class="card-header">
+      <span>&#128101;</span> 
+      <span id="attendanceClassTitle">قائمة الطلاب</span>
+      <div style="margin-right:auto;display:flex;gap:10px;align-items:center">
+        <span class="badge badge-success" id="attendancePresentCount">0 حاضر</span>
+        <span class="badge badge-danger" id="attendanceAbsentCount">0 غائب</span>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="search-box">
+        <input type="text" id="attendanceSearch" placeholder="بحث بالاسم..." oninput="filterAttendanceStudents()">
+        <span class="search-icon">&#128269;</span>
+      </div>
+      
+      <div style="margin-bottom:12px;display:flex;gap:10px">
+        <button class="btn btn-sm btn-outline" onclick="selectAllPresent()">تحديد الكل حاضر</button>
+        <button class="btn btn-sm btn-ghost" onclick="selectAllAbsent()">تحديد الكل غائب</button>
+      </div>
+      
+      <div class="table-container">
+        <table class="attendance-table">
+          <thead>
+            <tr>
+              <th style="width:40px">#</th>
+              <th style="width:40px">النوع</th>
+              <th style="min-width:200px;text-align:right">اسم الطالب</th>
+              <th style="width:80px">حاضر</th>
+            </tr>
+          </thead>
+          <tbody id="attendanceStudentsList"></tbody>
+        </table>
+      </div>
+      
+      <div style="margin-top:20px;display:flex;gap:12px">
+        <button class="btn btn-success btn-lg" onclick="saveAttendance()">
+          <span>&#128190;</span> حفظ الحضور
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+var _attendanceStudents = [];
+
+function initAttendanceView() {
+  // Set today's date
+  var today = new Date();
+  var dateStr = today.getFullYear() + '-' + 
+    String(today.getMonth() + 1).padStart(2, '0') + '-' + 
+    String(today.getDate()).padStart(2, '0');
+  document.getElementById('attendanceDate').value = dateStr;
+  
+  App.setupClassSelector('attStage', 'attGrade', 'attClass');
+}
+
+function loadAttendanceStudents() {
+  var date = document.getElementById('attendanceDate').value;
+  var stage = document.getElementById('attStage').value;
+  var grade = document.getElementById('attGrade').value;
+  var classNum = document.getElementById('attClass').value;
+  
+  if (!date || !stage || !grade || !classNum) {
+    Utils.showAlert('يرجى اختيار التاريخ والمرحلة والصف والفصل', 'warning', 'attendanceAlert');
+    return;
+  }
+  
+  Utils.showLoading('جارى تحميل بيانات الطلاب...');
+  
+  // Load students and attendance status in parallel
+  Promise.all([
+    API.call('getClassStudents', stage, grade, classNum),
+    API.call('getAttendanceStatus', date, stage, grade, classNum)
+  ]).then(function(results) {
+    Utils.hideLoading();
+    var studentsResult = results[0];
+    var statusResult = results[1];
+    
+    if (!studentsResult.success) {
+      Utils.showAlert(studentsResult.error, 'danger', 'attendanceAlert');
+      return;
+    }
+    
+    if (studentsResult.students.length === 0) {
+      Utils.showAlert('لا يوجد طلاب مسجلين فى هذا الفصل', 'warning', 'attendanceAlert');
+      document.getElementById('attendanceStudentsCard').style.display = 'none';
+      return;
+    }
+    
+    _attendanceStudents = studentsResult.students;
+    
+    // Show status alert if already recorded
+    var statusAlert = document.getElementById('attendanceStatusAlert');
+    if (statusResult.success && statusResult.isRecorded) {
+      statusAlert.innerHTML = '<div class="alert alert-warning"><span>&#9888;</span> تم تسجيل الحضور لهذا الفصل مسبقاً بواسطة: ' + statusResult.recordedBy + ' - سيتم تحديث البيانات عند الحفظ</div>';
+      statusAlert.style.display = 'block';
+    } else {
+      statusAlert.style.display = 'none';
+    }
+    
+    // Render student list
+    renderAttendanceList(statusResult.success ? statusResult.absentStudentIds : []);
+    
+    var structure = App.getStructure();
+    var gradeInfo = structure[stage] && structure[stage].grades[grade];
+    var gradeName = gradeInfo ? gradeInfo.displayName : grade;
+    document.getElementById('attendanceClassTitle').textContent = 
+      stage + ' - ' + gradeName + ' - فصل ' + classNum;
+    
+    document.getElementById('attendanceStudentsCard').style.display = 'block';
+    
+  }).catch(function(err) {
+    Utils.hideLoading();
+    Utils.showAlert('حدث خطأ فى تحميل البيانات', 'danger', 'attendanceAlert');
+  });
+}
+
+function renderAttendanceList(absentIds) {
+  var tbody = document.getElementById('attendanceStudentsList');
+  var html = '';
+  
+  for (var i = 0; i < _attendanceStudents.length; i++) {
+    var s = _attendanceStudents[i];
+    var isAbsent = absentIds.indexOf(s.studentId) !== -1;
+    var genderClass = s.gender === 'بنون' ? 'gender-boy' : 'gender-girl';
+    var genderSymbol = s.gender === 'بنون' ? '&#9794;' : '&#9792;';
+    
+    html += '<tr class="student-row" data-name="' + s.studentName + '">';
+    html += '<td>' + (i + 1) + '</td>';
+    html += '<td><span class="gender-badge ' + genderClass + '">' + genderSymbol + '</span></td>';
+    html += '<td class="student-name">' + s.studentName + '</td>';
+    html += '<td><input type="checkbox" class="attendance-checkbox" data-student-id="' + s.studentId + '" ' + (isAbsent ? '' : 'checked') + ' onchange="updateAttendanceCounts()"></td>';
+    html += '</tr>';
+  }
+  
+  tbody.innerHTML = html;
+  updateAttendanceCounts();
+}
+
+function updateAttendanceCounts() {
+  var checkboxes = document.querySelectorAll('.attendance-checkbox');
+  var present = 0, absent = 0;
+  
+  checkboxes.forEach(function(cb) {
+    if (cb.checked) present++;
+    else absent++;
+  });
+  
+  document.getElementById('attendancePresentCount').textContent = present + ' حاضر';
+  document.getElementById('attendanceAbsentCount').textContent = absent + ' غائب';
+}
+
+function selectAllPresent() {
+  document.querySelectorAll('.attendance-checkbox').forEach(function(cb) { cb.checked = true; });
+  updateAttendanceCounts();
+}
+
+function selectAllAbsent() {
+  document.querySelectorAll('.attendance-checkbox').forEach(function(cb) { cb.checked = false; });
+  updateAttendanceCounts();
+}
+
+function filterAttendanceStudents() {
+  var query = document.getElementById('attendanceSearch').value.trim().toLowerCase();
+  var rows = document.querySelectorAll('.student-row');
+  
+  rows.forEach(function(row) {
+    var name = row.dataset.name || '';
+    row.style.display = name.includes(query) ? '' : 'none';
+  });
+}
+
+function saveAttendance() {
+  var date = document.getElementById('attendanceDate').value;
+  var stage = document.getElementById('attStage').value;
+  var grade = document.getElementById('attGrade').value;
+  var classNum = document.getElementById('attClass').value;
+  
+  // Collect absent student IDs
+  var absentIds = [];
+  document.querySelectorAll('.attendance-checkbox').forEach(function(cb) {
+    if (!cb.checked) {
+      absentIds.push(cb.dataset.studentId);
+    }
+  });
+  
+  Utils.showLoading('جارى حفظ الحضور...');
+  
+  API.call('recordAttendance', date, stage, grade, classNum, absentIds)
+    .then(function(result) {
+      Utils.hideLoading();
+      if (result.success) {
+        Utils.showAlert(
+          result.message + ' - حاضر: ' + result.present + ' / غائب: ' + result.absent,
+          'success', 'attendanceAlert'
+        );
+        document.getElementById('attendanceStatusAlert').style.display = 'none';
+      } else {
+        Utils.showAlert(result.error, 'danger', 'attendanceAlert');
+      }
+    })
+    .catch(function(err) {
+      Utils.hideLoading();
+      Utils.showAlert('حدث خطأ أثناء حفظ الحضور', 'danger', 'attendanceAlert');
+    });
+}
+</script>

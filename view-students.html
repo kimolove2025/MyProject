@@ -1,0 +1,418 @@
+<!-- view-students.html - Student Management View (Admin Only) -->
+<div id="view-students" class="view-section">
+  <div id="studentsAlert"></div>
+  
+  <div class="card">
+    <div class="card-header">
+      <span>&#127891;</span> إدارة الطلاب
+      <div style="margin-right:auto;display:flex;gap:8px">
+        <button class="btn btn-sm btn-primary" onclick="Utils.showModal('addStudentModal')">
+          <span>&#10010;</span> إضافة طالب
+        </button>
+        <button class="btn btn-sm btn-outline" onclick="Utils.showModal('bulkImportModal')">
+          <span>&#128229;</span> إضافة مجمعة
+        </button>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="form-row" style="margin-bottom:16px">
+        <div class="form-group">
+          <label class="form-label">المرحلة</label>
+          <select class="form-control" id="studFilterStage">
+            <option value="">الكل</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">الصف</label>
+          <select class="form-control" id="studFilterGrade">
+            <option value="">الكل</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">الفصل</label>
+          <select class="form-control" id="studFilterClass">
+            <option value="">الكل</option>
+          </select>
+        </div>
+      </div>
+      
+      <div class="search-box">
+        <input type="text" id="studSearchInput" placeholder="بحث بالاسم..." oninput="filterStudentsView()">
+        <span class="search-icon">&#128269;</span>
+      </div>
+      
+      <div class="table-container">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>اسم الطالب</th>
+              <th>النوع</th>
+              <th>المرحلة</th>
+              <th>الصف</th>
+              <th>الفصل</th>
+              <th>إجراءات</th>
+            </tr>
+          </thead>
+          <tbody id="studentsTableBody">
+            <tr><td colspan="7"><div class="empty-state" style="padding:30px"><p>اختر المرحلة والصف لعرض الطلاب</p></div></td></tr>
+          </tbody>
+        </table>
+      </div>
+      
+      <div style="margin-top:10px;font-size:13px;color:#757575">
+        إجمالى الطلاب: <strong id="studTotalCount">0</strong>
+      </div>
+    </div>
+  </div>
+  
+  <!-- Add Student Modal -->
+  <div class="modal-overlay" id="addStudentModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>&#10010; إضافة طالب جديد</h3>
+        <button class="modal-close" onclick="Utils.hideModal('addStudentModal')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div id="addStudentAlert"></div>
+        <div class="form-group">
+          <label class="form-label">اسم الطالب</label>
+          <input type="text" class="form-control" id="newStudName" placeholder="الاسم رباعى">
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">النوع</label>
+            <select class="form-control" id="newStudGender">
+              <option value="بنون">بنون</option>
+              <option value="بنات">بنات</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">المرحلة</label>
+            <select class="form-control" id="newStudStage">
+              <option value="" disabled selected>-- اختر --</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">الصف</label>
+            <select class="form-control" id="newStudGrade">
+              <option value="" disabled selected>-- اختر --</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">الفصل</label>
+            <select class="form-control" id="newStudClass">
+              <option value="" disabled selected>-- اختر --</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">ملاحظات</label>
+          <input type="text" class="form-control" id="newStudNotes" placeholder="اختيارى">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-success" onclick="addNewStudent()">&#10004; حفظ</button>
+        <button class="btn btn-ghost" onclick="Utils.hideModal('addStudentModal')">إلغاء</button>
+      </div>
+    </div>
+  </div>
+  
+  <!-- Bulk Import Modal -->
+  <div class="modal-overlay" id="bulkImportModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>&#128229; إضافة مجمعة للطلاب</h3>
+        <button class="modal-close" onclick="Utils.hideModal('bulkImportModal')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div id="bulkImportAlert"></div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">المرحلة</label>
+            <select class="form-control" id="bulkStage">
+              <option value="" disabled selected>-- اختر --</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">الصف</label>
+            <select class="form-control" id="bulkGrade">
+              <option value="" disabled selected>-- اختر --</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">الفصل</label>
+            <select class="form-control" id="bulkClass">
+              <option value="" disabled selected>-- اختر --</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">أسماء الطلاب (اسم واحد فى كل سطر)</label>
+          <textarea class="form-control" id="bulkNames" rows="10" placeholder="أحمد محمد على&#10;سارة حسن إبراهيم&#10;يوسف عبدالله محمود" style="resize:vertical;direction:rtl"></textarea>
+        </div>
+        <div class="form-group">
+          <label class="form-label">النوع الافتراضى</label>
+          <select class="form-control" id="bulkGender">
+            <option value="بنون">بنون</option>
+            <option value="بنات">بنات</option>
+          </select>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-success" onclick="bulkImportStudents()">&#10004; إضافة الكل</button>
+        <button class="btn btn-ghost" onclick="Utils.hideModal('bulkImportModal')">إلغاء</button>
+      </div>
+    </div>
+  </div>
+  
+  <!-- Edit Student Modal -->
+  <div class="modal-overlay" id="editStudentModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>&#9998; تعديل بيانات الطالب</h3>
+        <button class="modal-close" onclick="Utils.hideModal('editStudentModal')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div id="editStudentAlert"></div>
+        <input type="hidden" id="editStudId">
+        <div class="form-group">
+          <label class="form-label">اسم الطالب</label>
+          <input type="text" class="form-control" id="editStudName">
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">النوع</label>
+            <select class="form-control" id="editStudGender">
+              <option value="بنون">بنون</option>
+              <option value="بنات">بنات</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">الفصل</label>
+            <input type="text" class="form-control" id="editStudClassNum">
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">ملاحظات</label>
+          <input type="text" class="form-control" id="editStudNotes">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-success" onclick="saveEditStudent()">&#10004; حفظ</button>
+        <button class="btn btn-ghost" onclick="Utils.hideModal('editStudentModal')">إلغاء</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+var _allStudentsView = [];
+
+function initStudentsView() {
+  App.setupClassSelector('studFilterStage', 'studFilterGrade', 'studFilterClass', loadStudentsList);
+  App.setupClassSelector('newStudStage', 'newStudGrade', 'newStudClass');
+  App.setupClassSelector('bulkStage', 'bulkGrade', 'bulkClass');
+  
+  // Auto-load on stage/grade change
+  document.getElementById('studFilterStage').addEventListener('change', function() {
+    setTimeout(loadStudentsList, 100);
+  });
+  document.getElementById('studFilterGrade').addEventListener('change', function() {
+    setTimeout(loadStudentsList, 100);
+  });
+}
+
+function loadStudentsList() {
+  var stage = document.getElementById('studFilterStage').value;
+  var grade = document.getElementById('studFilterGrade').value;
+  var classNum = document.getElementById('studFilterClass').value;
+  
+  var filters = {};
+  if (stage) filters.stage = stage;
+  if (grade) filters.grade = grade;
+  if (classNum) filters.classNum = classNum;
+  
+  Utils.showLoading('جارى تحميل بيانات الطلاب...');
+  
+  API.call('getAllStudents', filters).then(function(result) {
+    Utils.hideLoading();
+    if (result.success) {
+      _allStudentsView = result.students;
+      renderStudentsList(result.students);
+    }
+  }).catch(function() {
+    Utils.hideLoading();
+  });
+}
+
+function renderStudentsList(students) {
+  var tbody = document.getElementById('studentsTableBody');
+  document.getElementById('studTotalCount').textContent = students.length;
+  
+  if (students.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="7"><div class="empty-state" style="padding:30px"><div class="empty-icon">&#128101;</div><p>لا يوجد طلاب</p></div></td></tr>';
+    return;
+  }
+  
+  var html = '';
+  for (var i = 0; i < students.length; i++) {
+    var s = students[i];
+    var genderBadge = s.gender === 'بنون' ? 
+      '<span class="gender-badge gender-boy">&#9794;</span>' : 
+      '<span class="gender-badge gender-girl">&#9792;</span>';
+    
+    html += '<tr>';
+    html += '<td>' + (i + 1) + '</td>';
+    html += '<td style="text-align:right;padding-right:10px;font-weight:500">' + s.studentName + '</td>';
+    html += '<td>' + genderBadge + '</td>';
+    html += '<td><span class="chip">' + s.stage + '</span></td>';
+    html += '<td>' + s.grade + '</td>';
+    html += '<td><strong>' + s.classLabel + '</strong></td>';
+    html += '<td>';
+    html += '<button class="btn btn-sm btn-ghost" onclick="openEditStudent(\'' + s.studentId + '\')">&#9998;</button>';
+    html += '<button class="btn btn-sm btn-ghost" onclick="confirmDeleteStudent(\'' + s.studentId + '\', \'' + s.studentName + '\')" style="color:#C62828">&#128465;</button>';
+    html += '</td>';
+    html += '</tr>';
+  }
+  
+  tbody.innerHTML = html;
+}
+
+function filterStudentsView() {
+  var query = document.getElementById('studSearchInput').value.trim().toLowerCase();
+  var filtered = _allStudentsView.filter(function(s) {
+    return s.studentName.includes(query);
+  });
+  renderStudentsList(filtered);
+}
+
+function addNewStudent() {
+  var name = document.getElementById('newStudName').value.trim();
+  var gender = document.getElementById('newStudGender').value;
+  var stage = document.getElementById('newStudStage').value;
+  var grade = document.getElementById('newStudGrade').value;
+  var classNum = document.getElementById('newStudClass').value;
+  var notes = document.getElementById('newStudNotes').value.trim();
+  
+  if (!name || !stage || !grade || !classNum) {
+    Utils.showAlert('يرجى ملء جميع الحقول المطلوبة', 'warning', 'addStudentAlert');
+    return;
+  }
+  
+  Utils.showLoading('جارى إضافة الطالب...');
+  
+  API.call('addStudent', { studentName: name, gender: gender, stage: stage, grade: grade, classNum: classNum, notes: notes })
+    .then(function(result) {
+      Utils.hideLoading();
+      if (result.success) {
+        Utils.hideModal('addStudentModal');
+        Utils.showAlert(result.message, 'success', 'studentsAlert');
+        document.getElementById('newStudName').value = '';
+        document.getElementById('newStudNotes').value = '';
+        loadStudentsList();
+      } else {
+        Utils.showAlert(result.error, 'danger', 'addStudentAlert');
+      }
+    }).catch(function() {
+      Utils.hideLoading();
+    });
+}
+
+function bulkImportStudents() {
+  var stage = document.getElementById('bulkStage').value;
+  var grade = document.getElementById('bulkGrade').value;
+  var classNum = document.getElementById('bulkClass').value;
+  var names = document.getElementById('bulkNames').value.trim();
+  var gender = document.getElementById('bulkGender').value;
+  
+  if (!stage || !grade || !classNum || !names) {
+    Utils.showAlert('يرجى ملء جميع الحقول', 'warning', 'bulkImportAlert');
+    return;
+  }
+  
+  var nameList = names.split('\n').map(function(n) { return n.trim(); }).filter(function(n) { return n; });
+  
+  if (nameList.length === 0) {
+    Utils.showAlert('يرجى إدخال أسماء الطلاب', 'warning', 'bulkImportAlert');
+    return;
+  }
+  
+  var students = nameList.map(function(name) {
+    return { studentName: name, gender: gender, stage: stage, grade: grade, classNum: classNum };
+  });
+  
+  Utils.showLoading('جارى إضافة ' + students.length + ' طالب...');
+  
+  API.call('addStudentsBulk', students).then(function(result) {
+    Utils.hideLoading();
+    if (result.success) {
+      Utils.hideModal('bulkImportModal');
+      Utils.showAlert(result.message, 'success', 'studentsAlert');
+      document.getElementById('bulkNames').value = '';
+      loadStudentsList();
+    } else {
+      Utils.showAlert(result.error, 'danger', 'bulkImportAlert');
+    }
+  }).catch(function() {
+    Utils.hideLoading();
+  });
+}
+
+function openEditStudent(studentId) {
+  var student = _allStudentsView.find(function(s) { return s.studentId === studentId; });
+  if (!student) return;
+  
+  document.getElementById('editStudId').value = student.studentId;
+  document.getElementById('editStudName').value = student.studentName;
+  document.getElementById('editStudGender').value = student.gender;
+  document.getElementById('editStudClassNum').value = student.classNum;
+  document.getElementById('editStudNotes').value = student.notes;
+  
+  Utils.showModal('editStudentModal');
+}
+
+function saveEditStudent() {
+  var studentId = document.getElementById('editStudId').value;
+  var updates = {
+    studentName: document.getElementById('editStudName').value.trim(),
+    gender: document.getElementById('editStudGender').value,
+    classNum: document.getElementById('editStudClassNum').value.trim(),
+    notes: document.getElementById('editStudNotes').value.trim()
+  };
+  
+  Utils.showLoading('جارى حفظ التعديلات...');
+  
+  API.call('updateStudent', studentId, updates).then(function(result) {
+    Utils.hideLoading();
+    if (result.success) {
+      Utils.hideModal('editStudentModal');
+      Utils.showAlert(result.message, 'success', 'studentsAlert');
+      loadStudentsList();
+    } else {
+      Utils.showAlert(result.error, 'danger', 'editStudentAlert');
+    }
+  }).catch(function() {
+    Utils.hideLoading();
+  });
+}
+
+function confirmDeleteStudent(studentId, studentName) {
+  Utils.confirm('هل أنت متأكد من حذف الطالب: ' + studentName + '؟', function() {
+    Utils.showLoading('جارى حذف الطالب...');
+    API.call('deleteStudent', studentId).then(function(result) {
+      Utils.hideLoading();
+      if (result.success) {
+        Utils.showAlert(result.message, 'success', 'studentsAlert');
+        loadStudentsList();
+      } else {
+        Utils.showAlert(result.error, 'danger', 'studentsAlert');
+      }
+    }).catch(function() {
+      Utils.hideLoading();
+    });
+  });
+}
+</script>
